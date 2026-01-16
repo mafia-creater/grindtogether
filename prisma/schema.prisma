@@ -1,0 +1,166 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/* =======================
+        ENUMS
+======================= */
+
+enum Platform {
+  LEETCODE
+  CODEFORCES
+  CODECHEF
+  GFG
+  HACKERRANK
+  OTHER
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum Topic {
+  ARRAY
+  STRING
+  LINKED_LIST
+  STACK
+  QUEUE
+  TREE
+  GRAPH
+  DP
+  GREEDY
+  BACKTRACKING
+  SLIDING_WINDOW
+  TWO_POINTERS
+  BINARY_SEARCH
+  HEAP
+  BIT_MANIPULATION
+  MATH
+  RECURSION
+  OTHER
+}
+
+/* =======================
+        MODELS
+======================= */
+
+model User {
+  id        String   @id        // Clerk userId
+  username  String   @unique
+  name      String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  groups    GroupMember[]
+  solved    SolvedProblem[]
+  likes     Like[]
+  comments  Comment[]
+  streak    UserStreak?
+
+  createdGroups Group[] @relation("GroupCreator")
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  inviteCode  String   @unique
+  createdById String
+  createdAt   DateTime @default(now())
+
+  creator     User          @relation("GroupCreator", fields: [createdById], references: [id])
+  members     GroupMember[]
+  solved      SolvedProblem[]
+}
+
+model GroupMember {
+  id       String   @id @default(uuid())
+  userId   String
+  groupId  String
+  joinedAt DateTime @default(now())
+
+  user     User  @relation(fields: [userId], references: [id])
+  group    Group @relation(fields: [groupId], references: [id])
+
+  @@unique([userId, groupId])
+}
+
+model Problem {
+  id         String     @id @default(uuid())
+  title      String
+  platform   Platform
+  link       String
+  difficulty Difficulty
+  topic      Topic
+  createdAt  DateTime   @default(now())
+
+  solvedBy   SolvedProblem[]
+
+  @@unique([platform, link])
+}
+
+model SolvedProblem {
+  id          String   @id @default(uuid())
+  userId      String
+  groupId     String
+  problemId   String
+  solvedAt    DateTime @default(now())
+  approach    String?
+  complexity  String?
+  reflection  String?
+
+  user        User     @relation(fields: [userId], references: [id])
+  group       Group    @relation(fields: [groupId], references: [id])
+  problem     Problem  @relation(fields: [problemId], references: [id])
+
+  likes       Like[]
+  comments    Comment[]
+
+  @@unique([userId, groupId, problemId])
+}
+
+model Like {
+  id              String   @id @default(uuid())
+  userId          String
+  solvedProblemId String
+  createdAt       DateTime @default(now())
+
+  user            User          @relation(fields: [userId], references: [id])
+  solvedProblem   SolvedProblem @relation(fields: [solvedProblemId], references: [id])
+
+  @@unique([userId, solvedProblemId])
+}
+
+model Comment {
+  id              String   @id @default(uuid())
+  userId          String
+  solvedProblemId String
+  content         String
+  createdAt       DateTime @default(now())
+
+  user            User          @relation(fields: [userId], references: [id])
+  solvedProblem   SolvedProblem @relation(fields: [solvedProblemId], references: [id])
+}
+
+model UserStreak {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  current    Int      @default(0)
+  longest    Int      @default(0)
+  lastSolved DateTime?
+
+  user       User     @relation(fields: [userId], references: [id])
+}
